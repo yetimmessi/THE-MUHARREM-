@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090a0e">
     <title>THE MUHARREM</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -14,20 +15,39 @@
         <span class="brand-mark">TM</span>
         THE <b>MUHARREM</b>
     </div>
-    <div class="status">● TASARIM MODU / SÜRÜM 0.1</div>
+    <div class="status">● TASARIM MODU / SÜRÜM 0.2</div>
 </header>
 
 <main class="container">
 
     <section class="hero">
-        <div class="eyebrow">GECE OKULU • DOSYA 001</div>
+        <div class="eyebrow">GECE OKULU • GİZLİ DOSYA 001</div>
         <h1>THE <em>MUHARREM</em></h1>
         <p>
             Okulun karanlık sırlarını ortaya çıkar.
-            Karakterleri tanı ve korku dolu maceraya hazırlan.
+            Karakterleri tanı, kararlarını ver ve hayatta kal.
         </p>
         <div class="hero-line">ŞİMDİLİK SORU – CEVAP MODU</div>
     </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <small>TOPLAM SORU</small>
+            <strong id="totalQuestions">0</strong>
+        </div>
+        <div class="stat-card">
+            <small>CEVAPLANAN</small>
+            <strong id="answeredQuestions">0</strong>
+        </div>
+        <div class="stat-card">
+            <small>TAMAMLANMA</small>
+            <strong id="completionPercent">%0</strong>
+        </div>
+    </section>
+
+    <div class="global-progress">
+        <div id="globalProgressFill"></div>
+    </div>
 
     <section class="dashboard">
 
@@ -37,7 +57,7 @@
             <div class="progress-card">
                 <p>Karakter dosyaları</p>
                 <div class="progress-track">
-                    <div class="progress-fill"></div>
+                    <div class="progress-fill" id="characterProgress"></div>
                 </div>
                 <small>Karakter bilgileri ve kararları</small>
             </div>
@@ -51,7 +71,7 @@
 
             <button class="character-tab" data-character="kelesci">
                 <span class="avatar">K</span>
-                <span><b>Keleşçi</b><small>Silahlı • İri yapılı</small></span>
+                <span><b>Keleşçi</b><small>Uzun • İri yapılı</small></span>
             </button>
 
             <button class="character-tab" data-character="duramettin">
@@ -68,9 +88,13 @@
                 <b>GELİŞTİRME NOTU</b>
                 <p>
                     Bu sürüm web prototipidir.
-                    İleride Unreal Engine ile 3D oyuna dönüştürülecektir.
+                    Gelecekte Unreal Engine ile 3D oyuna dönüştürülecektir.
                 </p>
             </div>
+
+            <button class="reset-button" id="resetButton">
+                TÜM İLERLEMEYİ SIFIRLA
+            </button>
         </aside>
 
         <section class="main-panel">
@@ -83,13 +107,7 @@
                 <span class="file-tag">KARAKTER DOSYASI</span>
             </div>
 
-            <div class="character-summary" id="characterSummary">
-                <strong>Mayacan'ın davranış profili</strong>
-                <p>
-                    Çok hızlı koşar, oyuncuyu kaybedince arar
-                    ve beklenmedik yerlerde ortaya çıkar.
-                </p>
-            </div>
+            <div class="character-summary" id="characterSummary"></div>
 
             <div class="question-card">
 
@@ -98,23 +116,30 @@
                     <span>● CEVAP BEKLİYOR</span>
                 </div>
 
-                <h3 id="questionTitle">
-                    Duramettin'in özel yeteneği ne olsun?
-                </h3>
+                <div class="category-label" id="questionCategory">
+                    KARAKTER DAVRANIŞI
+                </div>
 
-                <p id="questionHint">
-                    Bir özel yetenek seç.
-                </p>
+                <h3 id="questionTitle"></h3>
+                <p id="questionHint"></p>
 
                 <div class="answers" id="answers"></div>
 
                 <div class="question-footer">
                     <span id="saveStatus">Seçimin henüz yapılmadı.</span>
-                    <button id="nextButton" disabled>
-                        SONRAKİ SORU →
-                    </button>
+                    <div class="navigation">
+                        <button id="previousButton">← GERİ</button>
+                        <button id="nextButton" disabled>
+                            SONRAKİ SORU →
+                        </button>
+                    </div>
                 </div>
 
+            </div>
+
+            <div class="question-navigation">
+                <h3>SORU LİSTESİ</h3>
+                <div id="questionList"></div>
             </div>
 
             <div class="decision-log">
@@ -126,27 +151,37 @@
     </section>
 
     <footer>
-        THE MUHARREM • TASARIM PROTOTİPİ
+        THE MUHARREM • TASARIM PROTOTİPİ • 2026
     </footer>
 
 </main>
 
 <script>
+"use strict";
+
+/* ===================================
+   1. KARAKTER VERİLERİ
+=================================== */
+
 const characters = {
+
     mayacan: {
         name: "Mayacan",
-        summary: "Çok hızlı koşar. Oyuncuyu kaybedince aramaya başlar. Dolapların arkasına saklanabilir ve beklenmedik yerlerde ortaya çıkar.",
+        description: "Küçük yapılı, hareketli ve sinsi bir karakterdir. Çok hızlı koşar. Oyuncuyu kaybettiğinde aramaya başlar ve beklenmedik yerlerde ortaya çıkar.",
         decisions: [
             "Üç farklı hareket davranışı kullanır.",
             "Uzaktan pis bir cisim fırlatabilir.",
             "İsabet ederse oyuncu yavaşlar ve sersemler.",
-            "Oyuncuyu yakalarsa bayıltır ve başka yerde uyandırır."
+            "Oyuncuyu yakalarsa bayıltır.",
+            "Oyuncuyu başka bir yerde uyandırabilir.",
+            "Dolapların arkasına saklanabilir.",
+            "Oyuncuyu kaybedince çevreyi araştırır."
         ]
     },
 
     kelesci: {
         name: "Keleşçi",
-        summary: "Uzun boylu, sakallı, iri yapılı ve sert bakışlıdır.",
+        description: "Uzun boylu, sakallı, iri yapılı ve sert bakışlıdır. Oyuncuyu uzaktan takip edebilir ve Muharrem Bey'den emir alır.",
         decisions: [
             "500 HP canı vardır.",
             "Mermileri 10 HP hasar verir.",
@@ -160,30 +195,45 @@ const characters = {
 
     duramettin: {
         name: "Duramettin",
-        summary: "Kısa boylu, sıska ve ince yapılıdır.",
+        description: "Kısa boylu, sıska ve ince yapılıdır. Sessiz hareket eder. Bazen takip eder, bazen saklanır, bazen de saldırır.",
         decisions: [
-            "Bazen takip eder, bazen saklanır, bazen saldırır.",
-            "Oyuncuya arkadan sessizce yaklaşır.",
+            "Oyuncuya arkadan sessizce yaklaşabilir.",
             "Bazen yürür, bazen emekler, bazen koşar.",
-            "Sıraların altında ve dolaplarda saklanabilir.",
-            "Oyuncunun yerini bazen yanlış tahmin eder."
+            "Sıraların altında saklanabilir.",
+            "Dolapların içine girebilir.",
+            "Oyuncunun yerini yanlış tahmin edebilir.",
+            "Ani saldırılar gerçekleştirebilir.",
+            "Rastgele davranış değiştirebilir."
         ]
     },
 
     muharrem: {
         name: "Muharrem Bey",
-        summary: "Oyunun ana korku karakteridir. Okulun karanlık sırlarının merkezindedir.",
+        description: "Oyunun ana korku karakteridir. Okulun karanlık sırlarının merkezindedir. Diğer karakterler üzerinde otoritesi vardır.",
         decisions: [
-            "Oyuncuyu korkutucu jumpscare ile karşılayabilir.",
-            "Ekran sarsıntısı ve korku efektleri kullanılabilir."
+            "Oyuncunun karşısına beklenmedik anda çıkabilir.",
+            "Korkutucu jumpscare olayları kullanabilir.",
+            "Okulun ışıklarını kontrol edebilir.",
+            "Diğer karakterlere emir verebilir.",
+            "Oyuncuyu uzun süre takip edebilir.",
+            "Özel korku olayları başlatabilir.",
+            "Oyunun ana hikâyesini yönetir."
         ]
     }
+
 };
 
+
+/* ===================================
+   2. SORU BANKASI
+=================================== */
+
 const questions = [
+
     {
         character: "duramettin",
         number: 53,
+        category: "ÖZEL YETENEK",
         title: "Duramettin'in özel yeteneği ne olsun?",
         hint: "Bir özel yetenek seç.",
         answers: [
@@ -194,9 +244,11 @@ const questions = [
             ["E", "Hepsini rastgele kullanabilsin."]
         ]
     },
+
     {
         character: "duramettin",
         number: 54,
+        category: "SALDIRI DAVRANIŞI",
         title: "Duramettin oyuncuyu yakalarsa ne yapsın?",
         hint: "Yakalanma davranışını seç.",
         answers: [
@@ -207,9 +259,11 @@ const questions = [
             ["E", "Hepsini rastgele yapsın."]
         ]
     },
+
     {
         character: "mayacan",
         number: 55,
+        category: "TAKİP SİSTEMİ",
         title: "Mayacan oyuncuyu ne kadar arasın?",
         hint: "Arama süresini seç.",
         answers: [
@@ -220,9 +274,11 @@ const questions = [
             ["E", "Duruma göre değişsin."]
         ]
     },
+
     {
         character: "kelesci",
         number: 56,
+        category: "GÖRÜŞ SİSTEMİ",
         title: "Keleşçi'nin görüşünü ne engelleyebilsin?",
         hint: "Oyuncunun saklanma koşullarını seç.",
         answers: [
@@ -232,28 +288,301 @@ const questions = [
             ["D", "Hepsi."],
             ["E", "Hiçbiri."]
         ]
+    },
+
+    {
+        character: "mayacan",
+        number: 57,
+        category: "HAREKET SİSTEMİ",
+        title: "Mayacan nasıl hareket etsin?",
+        hint: "Hareket tarzını belirle.",
+        answers: [
+            ["A", "Çok hızlı koşsun."],
+            ["B", "Sessizce yürüsün."],
+            ["C", "Sürekli saklansın."],
+            ["D", "Hızlı ve yavaş hareketleri karıştırsın."],
+            ["E", "Rastgele hareket etsin."]
+        ]
+    },
+
+    {
+        character: "mayacan",
+        number: 58,
+        category: "SALDIRI SİSTEMİ",
+        title: "Mayacan oyuncuya ne fırlatsın?",
+        hint: "Saldırı şeklini seç.",
+        answers: [
+            ["A", "Pis bir cisim."],
+            ["B", "Küçük taşlar."],
+            ["C", "Oyuncuyu yavaşlatan bir madde."],
+            ["D", "Oyuncunun görüşünü bozan bir cisim."],
+            ["E", "Rastgele saldırı."]
+        ]
+    },
+
+    {
+        character: "kelesci",
+        number: 59,
+        category: "MÜHİMMAT",
+        title: "Keleşçi'nin şarjörü biterse ne yapsın?",
+        hint: "Şarjör davranışını seç.",
+        answers: [
+            ["A", "Olduğu yerde doldursun."],
+            ["B", "Güvenli bir yere kaçsın."],
+            ["C", "Oyuncuyu kovalamayı bıraksın."],
+            ["D", "Muharrem Bey'den yardım istesin."],
+            ["E", "Duruma göre karar versin."]
+        ]
+    },
+
+    {
+        character: "kelesci",
+        number: 60,
+        category: "YAPAY ZEKÂ",
+        title: "Keleşçi oyuncuyu kaybederse ne yapsın?",
+        hint: "Arama davranışını belirle.",
+        answers: [
+            ["A", "Olduğu yerde beklesin."],
+            ["B", "Son görüldüğü yeri arasın."],
+            ["C", "Muharrem Bey'e haber versin."],
+            ["D", "Okulun tamamını arasın."],
+            ["E", "Bunları sırayla yapsın."]
+        ]
+    },
+
+    {
+        character: "duramettin",
+        number: 61,
+        category: "GİZLENME",
+        title: "Duramettin nerelerde saklanabilsin?",
+        hint: "Saklanma noktalarını seç.",
+        answers: [
+            ["A", "Sıraların altında."],
+            ["B", "Dolapların içinde."],
+            ["C", "Masa arkasında."],
+            ["D", "Kapıların arkasında."],
+            ["E", "Hepsinde."]
+        ]
+    },
+
+    {
+        character: "duramettin",
+        number: 62,
+        category: "YAPAY ZEKÂ",
+        title: "Duramettin nasıl karar versin?",
+        hint: "Davranış sistemini seç.",
+        answers: [
+            ["A", "Sürekli oyuncuyu takip etsin."],
+            ["B", "Bazen saklansın."],
+            ["C", "Bazen saldırıp kaçsın."],
+            ["D", "Oyuncunun hareketlerini tahmin etsin."],
+            ["E", "Hepsini rastgele kullansın."]
+        ]
+    },
+
+    {
+        character: "muharrem",
+        number: 63,
+        category: "KORKU SİSTEMİ",
+        title: "Muharrem Bey oyuncuya nasıl görünsün?",
+        hint: "Karşılaşma şeklini seç.",
+        answers: [
+            ["A", "Koridorun sonunda dursun."],
+            ["B", "Kapının arkasında beklesin."],
+            ["C", "Bir anda oyuncunun arkasında belirsin."],
+            ["D", "Karanlıkta sadece silueti görünsün."],
+            ["E", "Hepsini kullansın."]
+        ]
+    },
+
+    {
+        character: "muharrem",
+        number: 64,
+        category: "KORKU SİSTEMİ",
+        title: "Muharrem Bey ortaya çıktığında ne olsun?",
+        hint: "Korku efektini belirle.",
+        answers: [
+            ["A", "Ekran sarsılsın."],
+            ["B", "Işıklar kapansın."],
+            ["C", "Korkutucu bir ses duyulsun."],
+            ["D", "Ekranda ani bir görüntü belirsin."],
+            ["E", "Hepsi aynı anda gerçekleşsin."]
+        ]
+    },
+
+    {
+        character: "muharrem",
+        number: 65,
+        category: "KARAKTER YÖNETİMİ",
+        title: "Muharrem Bey diğer karakterlere nasıl emir versin?",
+        hint: "Yönetim sistemini seç.",
+        answers: [
+            ["A", "Sadece Keleşçi'ye emir versin."],
+            ["B", "Bütün karakterleri yönetsin."],
+            ["C", "Sadece belirli olaylarda emir versin."],
+            ["D", "Oyuncunun durumuna göre emir versin."],
+            ["E", "Hepsini kullansın."]
+        ]
+    },
+
+    {
+        character: "muharrem",
+        number: 66,
+        category: "HİKÂYE",
+        title: "Oyunun ana hikâyesi nasıl ilerlesin?",
+        hint: "Hikâyenin temelini belirle.",
+        answers: [
+            ["A", "Okulun gizli bodrumu araştırılsın."],
+            ["B", "Muharrem Bey'in geçmişi ortaya çıksın."],
+            ["C", "Karakterlerin sırları çözülsün."],
+            ["D", "Oyuncu okuldan kaçmaya çalışsın."],
+            ["E", "Hepsi birbirine bağlansın."]
+        ]
     }
+
 ];
 
-let questionIndex = 0;
-let selectedAnswer = null;
 
-let savedAnswers = JSON.parse(
-    localStorage.getItem("muharremAnswers") || "{}"
+/* ===================================
+   3. OYUN KAYDI
+=================================== */
+
+const STORAGE_KEY = "theMuharremSaveV2";
+
+function loadGame() {
+    try {
+        const oldAnswers = JSON.parse(
+            localStorage.getItem("muharremAnswers") || "{}"
+        );
+
+        const current = JSON.parse(
+            localStorage.getItem(STORAGE_KEY) || "null"
+        );
+
+        return {
+            answers: current?.answers || oldAnswers,
+            currentQuestion: current?.currentQuestion ?? 0
+        };
+
+    } catch (error) {
+        console.warn("Kayıt okunamadı:", error);
+
+        return {
+            answers: {},
+            currentQuestion: 0
+        };
+    }
+}
+
+let game = loadGame();
+
+let questionIndex = Math.min(
+    Math.max(0, game.currentQuestion),
+    questions.length - 1
 );
+
+let selectedAnswer = null;
+let activeCharacter = questions[questionIndex].character;
+
+
+/* ===================================
+   4. KAYIT SİSTEMİ
+=================================== */
+
+function saveGame() {
+    game.currentQuestion = questionIndex;
+
+    try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(game)
+        );
+
+        // Eski sürümle uyumluluk
+        localStorage.setItem(
+            "muharremAnswers",
+            JSON.stringify(game.answers)
+        );
+
+        return true;
+
+    } catch (error) {
+        console.error("Kayıt yapılamadı:", error);
+        return false;
+    }
+}
+
+function getAnsweredCount() {
+    return questions.filter(question =>
+        Boolean(game.answers["q" + question.number])
+    ).length;
+}
+
+
+/* ===================================
+   5. İLERLEME SİSTEMİ
+=================================== */
+
+function updateProgress() {
+    const total = questions.length;
+    const answered = getAnsweredCount();
+
+    const percentage = Math.round(
+        (answered / total) * 100
+    );
+
+    document.getElementById("totalQuestions").textContent = total;
+
+    document.getElementById("answeredQuestions").textContent =
+        answered;
+
+    document.getElementById("completionPercent").textContent =
+        "%" + percentage;
+
+    document.getElementById("globalProgressFill").style.width =
+        percentage + "%";
+
+    const characterCount = Object.keys(characters).filter(key =>
+        questions
+            .filter(question => question.character === key)
+            .every(question =>
+                Boolean(game.answers["q" + question.number])
+            )
+    ).length;
+
+    document.getElementById("characterProgress").style.width =
+        (characterCount / Object.keys(characters).length * 100) + "%";
+}
+
+
+/* ===================================
+   6. KARAKTER EKRANI
+=================================== */
 
 function renderCharacter(key) {
     const character = characters[key];
 
+    if (!character) return;
+
+    activeCharacter = key;
+
     document.getElementById("characterTitle").textContent =
         character.name;
 
-    document.getElementById("characterSummary").innerHTML =
-        `<strong>${character.name}</strong>
-         <p>${character.summary}</p>`;
+    const summary = document.getElementById("characterSummary");
+
+    summary.replaceChildren();
+
+    const heading = document.createElement("strong");
+    heading.textContent = character.name + " – Davranış Profili";
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = character.description;
+
+    summary.append(heading, paragraph);
 
     const list = document.getElementById("decisionList");
-    list.innerHTML = "";
+    list.replaceChildren();
 
     character.decisions.forEach((decision, index) => {
         const item = document.createElement("p");
@@ -269,16 +598,24 @@ function renderCharacter(key) {
     });
 }
 
+
+/* ===================================
+   7. SORU EKRANI
+=================================== */
+
 function renderQuestion() {
     const question = questions[questionIndex];
 
     selectedAnswer =
-        savedAnswers["q" + question.number]?.letter || null;
+        game.answers["q" + question.number]?.letter || null;
 
     renderCharacter(question.character);
 
     document.getElementById("questionNumber").textContent =
         "SORU " + question.number;
+
+    document.getElementById("questionCategory").textContent =
+        question.category;
 
     document.getElementById("questionTitle").textContent =
         question.title;
@@ -287,69 +624,215 @@ function renderQuestion() {
         question.hint;
 
     const answers = document.getElementById("answers");
-    answers.innerHTML = "";
+    answers.replaceChildren();
 
-    question.answers.forEach(([letter, text]) => {
+    question.answers.forEach(([letter, answerText]) => {
         const button = document.createElement("button");
         button.className = "answer";
-        button.innerHTML =
-            `<span class="letter">${letter}</span>
-             <span>${text}</span>`;
+
+        const letterElement = document.createElement("span");
+        letterElement.className = "letter";
+        letterElement.textContent = letter;
+
+        const textElement = document.createElement("span");
+        textElement.textContent = answerText;
+
+        button.append(letterElement, textElement);
 
         if (selectedAnswer === letter) {
             button.classList.add("selected");
         }
 
-        button.onclick = () => chooseAnswer(letter, text);
+        button.addEventListener("click", () => {
+            chooseAnswer(letter, answerText);
+        });
+
         answers.appendChild(button);
     });
 
     document.getElementById("saveStatus").textContent =
         selectedAnswer
-            ? "Kaydedildi: " + selectedAnswer
+            ? "✓ Kaydedildi: " + selectedAnswer
             : "Seçimin henüz yapılmadı.";
 
     document.getElementById("nextButton").disabled =
         !selectedAnswer;
+
+    document.getElementById("previousButton").disabled =
+        questionIndex === 0;
+
+    document.getElementById("nextButton").textContent =
+        questionIndex === questions.length - 1
+            ? "TAMAMLA ✓"
+            : "SONRAKİ SORU →";
+
+    renderQuestionList();
+    updateProgress();
 }
+
+
+/* ===================================
+   8. CEVAP SEÇME
+=================================== */
 
 function chooseAnswer(letter, text) {
     const question = questions[questionIndex];
 
     selectedAnswer = letter;
 
-    savedAnswers["q" + question.number] = {
-        letter: letter,
-        text: text,
-        character: question.character
+    game.answers["q" + question.number] = {
+        letter,
+        text,
+        character: question.character,
+        date: new Date().toISOString()
     };
 
-    localStorage.setItem(
-        "muharremAnswers",
-        JSON.stringify(savedAnswers)
-    );
+    const saved = saveGame();
 
     renderQuestion();
+
+    document.getElementById("saveStatus").textContent =
+        saved
+            ? "✓ Seçimin otomatik kaydedildi."
+            : "⚠ Kayıt yapılamadı.";
 }
 
-document.querySelectorAll(".character-tab").forEach(button => {
-    button.addEventListener("click", () => {
-        renderCharacter(button.dataset.character);
+
+/* ===================================
+   9. SORU LİSTESİ
+=================================== */
+
+function renderQuestionList() {
+    const container = document.getElementById("questionList");
+    container.replaceChildren();
+
+    questions.forEach((question, index) => {
+        const button = document.createElement("button");
+        button.className = "question-item";
+
+        if (index === questionIndex) {
+            button.classList.add("current");
+        }
+
+        if (game.answers["q" + question.number]) {
+            button.classList.add("completed");
+        }
+
+        const number = document.createElement("span");
+        number.textContent = question.number;
+
+        const name = document.createElement("span");
+        name.textContent = characters[question.character].name;
+
+        const status = document.createElement("span");
+        status.textContent =
+            game.answers["q" + question.number] ? "✓" : "○";
+
+        button.append(number, name, status);
+
+        button.addEventListener("click", () => {
+            questionIndex = index;
+            saveGame();
+            renderQuestion();
+        });
+
+        container.appendChild(button);
     });
+}
+
+
+/* ===================================
+   10. KARAKTER SEKME KONTROLLERİ
+=================================== */
+
+document.querySelectorAll(".character-tab").forEach(button => {
+
+    button.addEventListener("click", () => {
+        const key = button.dataset.character;
+
+        renderCharacter(key);
+
+        // Seçilen karakterin ilk sorusuna git.
+        const firstQuestion = questions.findIndex(
+            question => question.character === key
+        );
+
+        if (firstQuestion !== -1) {
+            questionIndex = firstQuestion;
+            saveGame();
+            renderQuestion();
+        }
+    });
+
 });
 
-document.getElementById("nextButton").onclick = () => {
+
+/* ===================================
+   11. GERİ / İLERİ
+=================================== */
+
+document.getElementById("nextButton").addEventListener("click", () => {
+
     if (!selectedAnswer) return;
 
     if (questionIndex < questions.length - 1) {
         questionIndex++;
+        saveGame();
         renderQuestion();
+
     } else {
-        alert("Şimdilik bütün sorular tamamlandı!");
+        alert(
+            "Bütün soruları tamamladın!\n\n" +
+            "THE MUHARREM geliştirme dosyası kaydedildi."
+        );
     }
-};
+
+});
+
+document.getElementById("previousButton").addEventListener("click", () => {
+
+    if (questionIndex > 0) {
+        questionIndex--;
+        saveGame();
+        renderQuestion();
+    }
+
+});
+
+
+/* ===================================
+   12. İLERLEMEYİ SIFIRLAMA
+=================================== */
+
+document.getElementById("resetButton").addEventListener("click", () => {
+
+    const confirmation = confirm(
+        "Bütün cevapların ve ilerlemen silinecek. Emin misin?"
+    );
+
+    if (!confirmation) return;
+
+    game = {
+        answers: {},
+        currentQuestion: 0
+    };
+
+    questionIndex = 0;
+
+    localStorage.removeItem("muharremAnswers");
+
+    saveGame();
+    renderQuestion();
+
+});
+
+
+/* ===================================
+   13. OYUNU BAŞLAT
+=================================== */
 
 renderQuestion();
+
 </script>
 
 </body>
