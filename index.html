@@ -1,1 +1,389 @@
 
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karanlığın İçinde - Muharrem Bey</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090909;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+ user-select:none;
+}
+h1{color:#c71919;letter-spacing:3px;margin:12px}
+#game{width:min(950px,100%);margin:auto;padding:8px}
+canvas{
+ width:100%;height:auto;background:#191511;
+ border:3px solid #791414;display:block;
+ touch-action:none;
+}
+.panel{
+ background:#191919;border:1px solid #771919;
+ padding:12px;margin:8px auto;border-radius:8px;
+}
+button{
+ background:#761414;color:white;border:1px solid #b43b3b;
+ border-radius:7px;padding:12px 16px;
+ font-weight:bold;cursor:pointer;margin:4px;
+}
+button:active{background:#c02020}
+#story{font-size:16px;line-height:1.6;min-height:90px}
+#battleUI{display:none}
+#health{font-size:15px;line-height:2}
+#controls{
+ display:grid;grid-template-columns:repeat(3,65px);
+ justify-content:center;gap:5px;margin:12px;
+}
+#controls button{height:55px;font-size:22px;padding:5px}
+#actions{display:flex;justify-content:center;flex-wrap:wrap}
+.small{font-size:12px;color:#aaa}
+</style>
+</head>
+<body>
+
+<h1>KARANLIĞIN İÇİNDE</h1>
+<div class="small">MUHARREM BEY'İN OKULU</div>
+
+<div id="game">
+
+<div id="intro" class="panel">
+<h2 id="storyTitle">GECE BAŞLIYOR...</h2>
+<p id="story">Beş arkadaşın okul macerasına hoş geldin.</p>
+<button onclick="nextStory()">DEVAM ET</button>
+</div>
+
+<div id="battleUI">
+<div id="health" class="panel"></div>
+<canvas id="screen" width="900" height="500"></canvas>
+
+<div class="panel">
+<div id="characterName"></div>
+<div id="ammo"></div>
+<div class="small">Bilgisayar: WASD / Ok tuşları, SPACE: Saldırı, Q: Karakter değiştir</div>
+</div>
+
+<div id="controls">
+<div></div><button onpointerdown="moveStart('up')" onpointerup="moveStop('up')" onpointerleave="moveStop('up')">▲</button><div></div>
+<button onpointerdown="moveStart('left')" onpointerup="moveStop('left')" onpointerleave="moveStop('left')">◀</button>
+<button onclick="attack()">⚔</button>
+<button onpointerdown="moveStart('right')" onpointerup="moveStop('right')" onpointerleave="moveStop('right')">▶</button>
+<div></div>
+<button onpointerdown="moveStart('down')" onpointerup="moveStop('down')" onpointerleave="moveStop('down')">▼</button>
+<div></div>
+</div>
+
+<div id="actions">
+<button onclick="switchCharacter()">🔄 KARAKTER DEĞİŞTİR</button>
+<button onclick="attack()">ÖZEL GÜÇ / SALDIRI</button>
+</div>
+</div>
+
+<div id="ending" class="panel" style="display:none">
+<h2 id="endTitle">BÖLÜM TAMAMLANDI</h2>
+<p id="endText"></p>
+<button onclick="location.reload()">YENİDEN OYNA</button>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById("screen");
+const ctx=canvas.getContext("2d");
+
+const characters=[
+ {name:"BDoğukan",color:"#2879bd",hp:50,max:50,ammo:Infinity,damage:5,type:"bat",label:"BEYZBOL SOPASI"},
+ {name:"Muzab",color:"#d6a32a",hp:50,max:50,ammo:17,damage:2,type:"stone",label:"TAŞ ŞEKER"},
+ {name:"Horu",color:"#55a65c",hp:50,max:50,ammo:10,damage:13,type:"melon",label:"KIRILMIŞ KARPUZ"},
+ {name:"CafCaf",color:"#b82c2c",hp:50,max:50,ammo:65,damage:5,type:"gun",label:"KELEŞ"},
+ {name:"Parkeci Maho",color:"#a16bc0",hp:50,max:50,ammo:15,damage:10,type:"chair",label:"OKUL SIRASI"}
+];
+
+let current=0;
+let player={x:100,y:250,speed:4};
+let boss={x:730,y:250,hp:500,max:500,dir:1};
+let bullets=[];
+let enemyBullets=[];
+let keys={};
+let moves={};
+let gameMode="story";
+let lastAttack=0;
+let lastEnemyShot=0;
+let storyIndex=0;
+let defeated=false;
+let frame=0;
+
+const story=[
+["OKUL GÜNLERİ",
+"BDoğukan, CafCaf, Parkeci Maho, Muzab ve Horu her gün olduğu gibi okula giderler. Okulun temizlik görevlisi Muharrem Bey'dir."],
+["GİZLİ TÜNELLER",
+"Muharrem Bey okulun altında gizli tüneller ve odalar inşa etmektedir. Yanına gelen gizemli bir kadınla bu tünellerde dolaşır."],
+["GÜVENLİK GÖREVLİSİ",
+"Güvenlik görevlisi Yasin de Muharrem Bey'le konuşur ve gizli geçişlere yardım eder. Beş arkadaş bu tuhaflığı fark etmeye başlar."],
+["GECE OPERASYONU",
+"Bir gece gizlice okula gitmeye karar verirler. CafCaf: Keleşimi de getirdim, bir şey olursa diye! Horu gülmeye başlar."],
+["OKULA GİRİŞ",
+"BDoğukan tellerin arasındaki yırtığı fark eder. Beş arkadaş oradan okula girer. Ana kapı açılmaz. CafCaf arkadaki kazan dairesi kapısını gösterir."],
+["KAMERALAR",
+"Muharrem Bey gizli odasında kameraları izlemektedir. Beş arkadaşın okula girdiğini görünce kötü kötü gülmeye başlar."],
+["TUZAKLAR",
+"Kazan dairesinde duvardan akan beyaz, yapışkan bir sıvı görürler. Kırık ve kanlı bir kapı karşılarına çıkar. Horu: Muharrem Bey gene işinde!"],
+["MIZRAK TUZAĞI",
+"Muzab bir tuzağa düşmek üzereyken BDoğukan onu çeker. Büyük bir mızrak Muzab'ın burnunun üzerinden geçer. BDoğukan yerde bir beyzbol sopası bulur."],
+["MAYACAN",
+"Topraklarla kaplı gizli tünele girerler. Karşılarına yer cücesine benzeyen goblin Mayacan çıkar! CafCaf ateş eder ama yaratık pes etmez."],
+["SON DARBE",
+"Mayacan BDoğukan'a saldırır. BDoğukan beyzbol sopasıyla onu ateşli tuzağa düşürür. Mayacan yenilir. Muharrem Bey öfkeden deliye döner."],
+["DURAMETTİN",
+"Muharrem Bey: Duramettin, gel lan buraya! Duramettin: EFENDİM ŞANI BÜYÜK MUHARREM PAŞAM! Muharrem Bey kameraları gösterir ve onları durdurmasını emreder."],
+["MAHO'NUN KÖFTE EKMEĞİ",
+"Bir anda Parkeci Maho'nun kayıp olduğunu fark ederler. Geri dönerler ve Maho'yu Yeşim ablanın köfte ekmeğini yerken bulurlar. Maho yemeğini bitirip ekibe katılır."],
+["DURAMETTİN SALDIRIYOR",
+"Duramettin karşılarına çıkar. Parkeci Maho ona okul sırası fırlatır. Duramettin yenilir. CafCaf sevinçle bağırır: HAYIRDIR LAN, BEN KELEŞÇİNİN YANINDA ÇIRAK OLDUM!"],
+["KELEŞÇİ",
+"Muharrem Bey yeni bir hizmetkâr çağırır: Keleşçi! Ona gizemli beyaz sıvıyı döker ve beş arkadaşın peşine gönderir. Keleşçi'nin 500 HP canı vardır."],
+["BÜYÜK SAVAŞ",
+"Keleşçi önlerinde belirir. Beş arkadaş savaş pozisyonu alır. Artık kaçış yok!"]
+];
+
+function nextStory(){
+ if(storyIndex<story.length){
+  document.getElementById("storyTitle").textContent=story[storyIndex][0];
+  document.getElementById("story").textContent=story[storyIndex][1];
+  storyIndex++;
+ }else{
+  document.getElementById("intro").style.display="none";
+  document.getElementById("battleUI").style.display="block";
+  gameMode="battle";
+  updateUI();
+  loop();
+ }
+}
+
+function updateUI(){
+ const c=characters[current];
+ document.getElementById("characterName").textContent=
+ "Karakter: "+c.name+" | Özellik: "+c.label;
+ document.getElementById("ammo").textContent=
+ "Kalan mühimmat: "+(c.ammo===Infinity?"Sınırsız":c.ammo);
+ document.getElementById("health").innerHTML=
+ characters.map(c=>c.name+": ❤️ "+c.hp+"/50").join(" | ")
+ +"<br>KELEŞÇİ: 👹 "+Math.max(0,boss.hp)+"/500 HP";
+}
+
+function switchCharacter(){
+ current=(current+1)%characters.length;
+ updateUI();
+}
+
+function attack(){
+ if(gameMode!=="battle"||defeated)return;
+ let c=characters[current];
+ let now=Date.now();
+ if(now-lastAttack<300)return;
+ lastAttack=now;
+
+ if(c.ammo<=0){
+  document.getElementById("characterName").textContent=
+  c.name+" - Mühimmatın bitti!";
+  return;
+ }
+
+ if(c.ammo!==Infinity)c.ammo--;
+
+ if(c.type==="bat"){
+  if(Math.abs(player.x-boss.x)<115 &&
+     Math.abs(player.y-boss.y)<90){
+   boss.hp-=c.damage;
+  }else{
+   sayAction("BDoğukan sopasıyla vurmak için yaklaşmalı!");
+  }
+ }else{
+  bullets.push({
+   x:player.x+25,y:player.y+15,
+   damage:c.damage,type:c.type,
+   color:c.color
+  });
+ }
+ updateUI();
+}
+
+function sayAction(t){
+ document.getElementById("characterName").textContent=t;
+}
+
+function moveStart(dir){moves[dir]=true}
+function moveStop(dir){moves[dir]=false}
+
+document.addEventListener("keydown",e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(e.key.toLowerCase()==="q")switchCharacter();
+ if(e.code==="Space"){e.preventDefault();attack()}
+});
+document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+function drawBackground(){
+ ctx.fillStyle="#191511";
+ ctx.fillRect(0,0,900,500);
+
+ // Toprak tüneli
+ ctx.fillStyle="#34291f";
+ ctx.fillRect(0,0,900,50);
+ ctx.fillRect(0,450,900,50);
+
+ for(let i=0;i<35;i++){
+  let xx=(i*97+frame*.2)%900;
+  ctx.fillStyle="#594331";
+  ctx.fillRect(xx,50+(i%3)*130,4,4);
+ }
+
+ // Duvar lambaları
+ for(let i=0;i<5;i++){
+  ctx.fillStyle="#6b351b";
+  ctx.fillRect(80+i*180,55,12,12);
+  ctx.fillStyle="rgba(255,130,30,.09)";
+  ctx.beginPath();
+  ctx.arc(86+i*180,65,65,0,Math.PI*2);
+  ctx.fill();
+ }
+}
+
+function drawPlayer(){
+ let c=characters[current];
+ ctx.fillStyle=c.color;
+ ctx.fillRect(player.x,player.y,35,45);
+ ctx.fillStyle="#f2d1a7";
+ ctx.fillRect(player.x+7,player.y-13,22,20);
+ ctx.fillStyle="#171717";
+ ctx.fillRect(player.x+12,player.y-5,4,4);
+ ctx.fillRect(player.x+22,player.y-5,4,4);
+ ctx.fillStyle="white";
+ ctx.font="13px Arial";
+ ctx.fillText(c.name,player.x-15,player.y-20);
+}
+
+function drawBoss(){
+ ctx.fillStyle="#501010";
+ ctx.fillRect(boss.x,boss.y,55,80);
+ ctx.fillStyle="#aaa";
+ ctx.fillRect(boss.x+9,boss.y-25,38,30);
+ ctx.fillStyle="red";
+ ctx.fillRect(boss.x+15,boss.y-15,6,5);
+ ctx.fillRect(boss.x+34,boss.y-15,6,5);
+ ctx.fillStyle="#222";
+ ctx.fillRect(boss.x+52,boss.y+23,38,12);
+
+ ctx.fillStyle="#333";
+ ctx.fillRect(boss.x-15,boss.y-43,100,9);
+ ctx.fillStyle="#c21c1c";
+ ctx.fillRect(boss.x-15,boss.y-43,100*Math.max(0,boss.hp)/500,9);
+ ctx.fillStyle="white";
+ ctx.font="14px Arial";
+ ctx.fillText("KELEŞÇİ - "+Math.max(0,boss.hp)+" HP",boss.x-20,boss.y-52);
+}
+
+function drawProjectiles(){
+ bullets.forEach(b=>{
+  ctx.fillStyle=b.color;
+  if(b.type==="chair"){
+   ctx.fillRect(b.x,b.y,30,25);
+  }else if(b.type==="melon"){
+   ctx.fillStyle="#53a64d";
+   ctx.beginPath();ctx.arc(b.x,b.y,12,0,7);ctx.fill();
+  }else{
+   ctx.beginPath();ctx.arc(b.x,b.y,7,0,7);ctx.fill();
+  }
+ });
+ enemyBullets.forEach(b=>{
+  ctx.fillStyle="#ff2929";
+  ctx.fillRect(b.x,b.y,14,8);
+ });
+}
+
+function loop(){
+ if(gameMode!=="battle")return;
+ frame++;
+
+ if(keys["arrowleft"]||keys["a"]||moves.left)player.x-=player.speed;
+ if(keys["arrowright"]||keys["d"]||moves.right)player.x+=player.speed;
+ if(keys["arrowup"]||keys["w"]||moves.up)player.y-=player.speed;
+ if(keys["arrowdown"]||keys["s"]||moves.down)player.y+=player.speed;
+
+ player.x=Math.max(0,Math.min(850,player.x));
+ player.y=Math.max(65,Math.min(390,player.y));
+
+ // Keleşçi yukarı aşağı hareket
+ boss.y+=boss.dir*2.5;
+ if(boss.y>370||boss.y<100)boss.dir*=-1;
+
+ // Keleşçi ateş ediyor
+ if(Date.now()-lastEnemyShot>1300){
+  lastEnemyShot=Date.now();
+  enemyBullets.push({x:boss.x,y:boss.y+35});
+ }
+
+ // Oyuncu mermileri
+ bullets.forEach(b=>b.x+=7);
+ bullets=bullets.filter(b=>{
+  if(b.x>boss.x&&b.x<boss.x+85&&
+     b.y>boss.y-10&&b.y<boss.y+90){
+   boss.hp-=b.damage;
+   return false;
+  }
+  return b.x<920;
+ });
+
+ // Düşman mermileri
+ enemyBullets.forEach(b=>{
+  b.x-=5;
+  if(b.x<player.x+35&&b.x>player.x&&
+     b.y>player.y-15&&b.y<player.y+50){
+   characters[current].hp-=10;
+   b.x=-100;
+   updateUI();
+   if(characters[current].hp<=0){
+    characters[current].hp=0;
+    switchCharacter();
+    if(characters.every(c=>c.hp<=0)){
+     gameMode="over";
+     document.getElementById("battleUI").style.display="none";
+     document.getElementById("ending").style.display="block";
+     document.getElementById("endTitle").textContent="YENİLGİ!";
+     document.getElementById("endText").textContent="Muharrem Bey kazandı. Beş arkadaşın bütün canı tükendi!";
+     return;
+    }
+   }
+  }
+ });
+ enemyBullets=enemyBullets.filter(b=>b.x>-20);
+
+ // Ekranı çiz
+ drawBackground();
+ drawBoss();
+ drawPlayer();
+ drawProjectiles();
+
+ if(boss.hp<=0){
+  boss.hp=0;
+  updateUI();
+  winBattle();
+  return;
+ }
+
+ updateUI();
+ requestAnimationFrame(loop);
+}
+
+function winBattle(){
+ gameMode="ending";
+ document.getElementById("battleUI").style.display="none";
+ document.getElementById("ending").style.display="block";
+ document.getElementById("endTitle").textContent="KELEŞÇİ YENİLDİ!";
+ document.getElementById("endText").textContent=
+ "CafCaf: OH SONUNDA LA! YETER BIKTIM! Beş arkadaş Keleşçi'yi yenmiştir. Ancak Muharrem Bey'in öfkesi henüz bitmemiştir. Masaya elini vurur ve gizli bir düğmeye basar. Beş arkadaş farklı borulardan aşağı düşer. Muharrem Bey'in imparatorluğu onları beklemektedir. DEVAM EDECEK...";
+}
+
+</script>
+</body>
+</html>
