@@ -1,1 +1,124 @@
 
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #090909;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    user-select: none;
+}
+
+h1 {
+    color: #c71919;
+    letter-spacing: 3px;
+    margin: 12px;
+}
+
+#game {
+    width: min(950px, 100%);
+    margin: auto;
+    padding: 8px;
+}
+
+canvas {
+    width: 100%;
+    height: auto;
+    background: #191511;
+    border: 3px solid #791414;
+    display: block;
+    touch-action: none;
+}
+
+.panel {
+    background: #191919;
+    border: 1px solid #771919;
+    padding: 12px;
+    margin: 8px auto;
+    border-radius: 8px;
+}
+
+button {
+    background: #761414;
+    color: white;
+    border: 1px solid #b43b3b;
+    border-radius: 7px;
+    padding: 12px 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 4px;
+}
+
+button:hover {
+    background: #c02020;
+}
+
+button:active {
+    background: #e02020;
+}
+
+#story {
+    font-size: 16px;
+    line-height: 1.6;
+    min-height: 90px;
+}
+
+#battleUI {
+    display: none;
+}
+
+#health {
+    font-size: 15px;
+    line-height: 2;
+}
+
+#controls {
+    display: grid;
+    grid-template-columns: repeat(3, 65px);
+    justify-content: center;
+    gap: 5px;
+    margin: 12px;
+}
+
+#controls button {
+    height: 55px;
+    font-size: 22px;
+    padding: 5px;
+}
+
+#actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.small {
+    font-size: 12px;
+    color: #aaa;
+}
+
+#ending {
+    background: #191919;
+    border: 2px solid #a71919;
+    padding: 20px;
+    margin: 15px auto;
+    border-radius: 10px;
+}
+
+@media(max-width:600px) {
+    h1 {
+        font-size: 23px;
+    }
+
+    button {
+        padding: 10px;
+    }
+
+    #health {
+        font-size: 12px;
+    }
+}
